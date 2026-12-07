@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="גרסת הדגמה של לוח ניהול סמסטר">
+<title>הסמסטר שלי | גרסת הדגמה</title>
+<link rel="stylesheet" href="style.css">
+<script src="activities.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap brand"><span class="logo" aria-hidden="true">▦</span><div><strong>הסמסטר שלי</strong><small>גרסת הדגמה · נתונים לדוגמה</small></div><span class="term">סמסטר 3 · תשפ״ז</span></div></header>
+<main class="wrap">
+<section class="hero"><div><div class="eyebrow">מרחב הלימודים האישי</div><h1>לוח הסמסטר</h1><p>מערכת השעות, המטלות, ההשלמות והחזרות שלך במקום אחד.</p></div><button id="add" class="primary" disabled>＋ הוספת פעילות</button></section>
+<div class="stats" id="stats"></div>
+<nav aria-label="תצוגות" class="tabs">
+<button data-tab="overview" aria-current="page">סקירת השבוע</button><button data-tab="schedule">לוח שבועי</button><button data-tab="tasks">מטלות</button><button data-tab="catchup">השלמות</button><button data-tab="reviews">חזרות</button><button data-tab="updates">עדכונים שוטפים</button>
+</nav>
+<section class="filters" aria-label="סינון פעילויות">
+<label>קורס<select id="courseFilter"></select></label><label>סוג פעילות<select id="typeFilter"></select></label><label>דחיפות<select id="urgencyFilter"></select></label><label class="listFilter">סטטוס<select id="statusFilter"></select></label>
+<label class="listFilter">מתאריך<input type="date" id="fromFilter"></label>
+<label class="listFilter">עד תאריך<input type="date" id="toFilter"></label>
+<label class="listFilter">מיון<select id="sortFilter"></select></label>
+<button class="quiet" id="reset">איפוס סינון</button>
+</section>
+<div id="content"></div>
+<footer><span id="syncStatus" role="status">טוען נתוני הדגמה…</span> · תאריכי השבוע לפי שעון ישראל</footer>
+</main>
+<dialog id="editor"><form id="form">
+<div class="sectionHead"><h2 id="formTitle">הוספת פעילות</h2><button type="button" id="close" class="quiet" aria-label="סגירה">✕</button></div>
+<label>שם הפעילות<input name="title" required maxlength="180"></label>
+<div class="formgrid"><label>קורס<select name="course" required></select></label><label>קטגוריה<select name="category"><option value="tasks">מטלות</option><option value="catchup">השלמות</option><option value="reviews">חזרות</option></select></label>
+<label>סוג פעילות<select name="subtype" required></select></label><label id="activityDateField">תאריך המפגש<input type="date" name="activityDate"></label>
+<label>סטטוס<select name="status"><option value="open">פתוח</option><option value="doing">בתהליך</option><option value="done">הושלם</option></select></label>
+<label>דחיפות<select name="urgency"></select></label>
+<label id="submittedField" class="check"><input type="checkbox" name="submitted"> כבר הוגשה</label>
+<label><span id="planLabel">יום עבודה מתוכנן</span><input type="date" name="plan"></label><label>משך משוער בדקות<input type="number" name="minutes" min="0" max="1440" step="1"></label><label id="planTimeField">שעת חזרה<input type="time" name="planTime"></label></div>
+<p id="weekend" class="notice" hidden>יום העבודה שנבחר חל בסוף השבוע. אפשר לבחור יום אחר כדי לשמור אותו פנוי.</p>
+<fieldset id="officialDeadline"><legend>מועד הגשה רשמי</legend><div class="formgrid"><label>תאריך<input type="date" name="due"></label><label>שעה, אם פורסמה<input type="time" name="dueTime"></label></div><label class="check"><input type="checkbox" name="verified"> אימתתי את התאריך מול המקור הרשמי</label></fieldset>
+<fieldset id="personalDeadline"><legend>מועד הגשה אישי · מילואים</legend>
+<div class="formgrid"><label>תאריך<input type="date" name="personalDue"></label><label>שעה, אם פורסמה<input type="time" name="personalTime"></label></div>
+<label>מקור למועד האישי<input name="personalSource"></label>
+<label class="check"><input type="checkbox" name="personalVerified"> אימתתי את המועד האישי</label></fieldset>
+<label id="sourceLabel">מקור<input name="source" placeholder="קישור למודל, למצגת או להקלטה"></label>
+<div class="actions"><button type="submit" class="primary">שמירה</button><button type="button" id="remove" class="danger" hidden>מחיקה</button></div>
+</form></dialog>
+<div id="toast" role="status"></div>
+</body></html>
