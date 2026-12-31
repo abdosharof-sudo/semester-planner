@@ -1,0 +1,12 @@
+{
+  "name": "semester-planner",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.13"},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node scripts/test-sync.mjs && node scripts/test-delete.mjs && node scripts/test-template.mjs",
+    "start": "npm run build && node scripts/local-server.mjs"
+  }
+}

@@ -1,19 +1,13 @@
 "use strict";
 
-const courses = {
-  programming: ["תכנות מתקדם", "#3e6cca"],
-  databases: ["בסיסי נתונים", "#27866d"],
-  statistics: ["אמידה ומבחני השערות", "#8b56b7"],
-  algorithms: ["אלגוריתמים", "#af5b42"],
-  middleeast: ["בימת המזרח התיכון", "#9a7116"],
-  architecture: ["מבנה מערכות מחשוב", "#526e84"]
-};
+const courses = semesterConfig.courses;
 const types = {task:"מטלה", lecture:"הרצאה", tutorial:"תרגול", lab:"מעבדה"};
 const levels = activityLevels;
 const statuses = {open:"טרם הושלם", doing:"בתהליך", done:"הושלם"};
 const days = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
-const demoKey = "semester-planner-demo-state-v1";
-let items = [];
+const imported = [];
+const key = "semester-template-v1";
+let items = imported;
 let state = {version:null,weeks:{},updates:[],lastChecked:null};
 let writing = false;
 let editorVersion = null;
@@ -36,22 +30,27 @@ let timer;
 let now = Date.now();
 let draggedId = null;
 let dropTarget = null;
-const listTabs = {tasks:"מטלות",catchup:"השלמות",reviews:"חזרות"};
-const defaultSort = {tasks:"due",catchup:"oldest",reviews:"urgency"};
+const listTabs = {tasks:"מטלות",exams:"מבחנים",catchup:"השלמות",reviews:"חזרות"};
+const defaultSort = {tasks:"due",exams:"due",catchup:"oldest",reviews:"urgency"};
 const sorts = {oldest:"תאריך עולה",newest:"תאריך יורד",type:"סוג פעילות",course:"קורס",
   urgency:"דחיפות",due:"מועד הגשה קרוב",manual:"סדר ידני"};
 const urgencyFilters = {...levels,urgent:"גבוהה או דחופה מאוד",unverified:"מועד לא מאומת"};
 const statusFilters = {...statuses,active:"כל הפתוחים"};
 const filterIds = ["course","type","urgency","status","from","to","sort"];
-const preferenceKey = "semester-planner-demo-list-preferences-v1";
+const preferenceKey = "semester-template-list-preferences-v1";
 let preferences = {};
 try { preferences = JSON.parse(localStorage.getItem(preferenceKey)) || {}; } catch {}
+if (preferences.tasks?.type === "exam") delete preferences.tasks.type;
 const controls = Object.fromEntries(filterIds.map(name=>[name,$("#" + name + "Filter")]));
 
 function options(values, all) {
   return (all ? '<option value="">' + all + '</option>' : "") +
     Object.entries(values).map(([key, label]) => '<option value="' + key + '">' + esc(label) + '</option>').join("");
 }
+document.title = semesterConfig.title;
+$(".brand strong").textContent = semesterConfig.title;
+$(".brand small").textContent = semesterConfig.institution;
+$(".term").textContent = semesterConfig.term;
 const courseNames = Object.fromEntries(Object.entries(courses).map(([id,[name]]) => [id,name]));
 fields.course.innerHTML = options(courseNames);
 function currentPreferences() {
@@ -61,8 +60,13 @@ function savePreferences(next) {
   preferences[tab] = next;
   try { localStorage.setItem(preferenceKey,JSON.stringify(preferences)); } catch {}
 }
+function listTab(item) {
+  const view = activityTab(item);
+  return view === "tasks" && activitySubtype(item) === "exam" ? "exams" : view;
+}
 function relevantTypes(view) {
-  const names = view === "tasks" ? ["work","task","quiz","exam"] :
+  const names = view === "exams" ? ["exam"] :
+    view === "tasks" ? ["work","task","quiz"] :
     view === "catchup" ? ["lecture","tutorial","lab"] :
     view === "reviews" ? ["lecture","tutorial","lab","practice"] : Object.keys(types);
   return Object.fromEntries(names.map(name=>[name,activityTypes[name]]));
@@ -73,7 +77,7 @@ function showFilters() {
   document.querySelectorAll(".listFilter").forEach(label=>{ label.hidden = !list; });
   controls.course.innerHTML = options(courseNames,"כל הקורסים");
   controls.type.innerHTML = options(relevantTypes(tab),"כל הסוגים");
-  controls.urgency.innerHTML = options(tab === "tasks" ? urgencyFilters : levels,"כל הרמות");
+  controls.urgency.innerHTML = options(["tasks","exams"].includes(tab) ? urgencyFilters : levels,"כל הרמות");
   controls.status.innerHTML = options(statusFilters,"כל הסטטוסים");
   controls.sort.innerHTML = options(sorts);
   for (const name of filterIds) controls[name].value = currentPreferences()[name] || (name === "sort" ? defaultSort[tab] || "" : "");
@@ -98,49 +102,35 @@ function notify(message) {
   $("#toast").textContent = message;
   timer = setTimeout(() => { $("#toast").textContent = ""; },3500);
 }
-function demoState() {
-  const start = dateOf(today());
-  const sunday = shift(start, -start.getUTCDay() + (start.getUTCDay() === 6 ? 7 : 0));
-  const day = (offset) => iso(shift(sunday, offset));
-  return {
-    version: 0,
-    weeks: {
-      [day(0)]: [
-        [0, "10:00", "12:00", "algorithms", "lecture", "מפגש לדוגמה"],
-        [2, "11:00", "12:00", "databases", "tutorial", "מפגש לדוגמה"],
-        [3, "14:00", "16:00", "programming", "lab", "מפגש לדוגמה"]
-      ],
-      [day(7)]: [[1, "09:00", "11:00", "statistics", "lecture", "מפגש לדוגמה"]]
-    },
-    items: [
-      {id:"demo-sql", title:"תרגיל לדוגמה · שאילתות SQL", course:"databases", type:"task",
-       status:"doing", urgency:"normal", due:day(4), plan:day(2), minutes:60},
-      {id:"demo-graphs", title:"השלמה לדוגמה · מבוא לגרפים", course:"algorithms", type:"lecture",
-       status:"open", urgency:"normal", activityDate:day(0), plan:day(3), minutes:90},
-      {id:"demo-memory", title:"חזרה לדוגמה · ניהול זיכרון", course:"programming", type:"tutorial",
-       status:"open", urgency:"normal", category:"review", reviewPlan:day(3), reviewMinutes:45}
-    ],
-    updates: [{id:"demo-start", date:day(0), title:"נתוני הדגמה", body:"אפשר להוסיף ולערוך פעילויות בדפדפן."}],
-    lastChecked:null
-  };
-}
-function readDemoState() {
-  const saved = localStorage.getItem(demoKey);
-  return saved ? JSON.parse(saved) : demoState();
-}
 async function putItems(next, version) {
-  const current = readDemoState();
-  if (current.version !== version) return new Response(null, {status:409});
-  const updated = {...current, version:version + 1, items:next};
-  localStorage.setItem(demoKey, JSON.stringify(updated));
-  return Response.json({version:updated.version});
+  return fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({version,items:next})});
 }
 async function loadState() {
-  const current = readDemoState();
+  const response = await fetch("/api/state");
+  if (!response.ok) throw new Error("Load failed");
+  let current = await response.json();
+  if (current.items === null) {
+    let legacy = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem(key));
+      if (Array.isArray(stored)) legacy = stored;
+    } catch {
+      // Browser storage may be disabled.
+    }
+    const merged = new Map(imported.map(item=>[item.id,item]));
+    for (const item of legacy) merged.set(item.id,{...merged.get(item.id),...item});
+    const result = await putItems([...merged.values()],current.version);
+    if (!result.ok && result.status !== 409) throw new Error("Import failed");
+    const fresh = await fetch("/api/state");
+    if (!fresh.ok) throw new Error("Load failed");
+    current = await fresh.json();
+    if (!Array.isArray(current.items)) throw new Error("Import incomplete");
+  }
   if (state.version !== null && current.version < state.version) return;
   state = current;
   items = current.items.map(normalizeActivity);
-  $("#syncStatus").textContent = "גרסת הדגמה · השינויים נשמרים בדפדפן";
+  $("#syncStatus").textContent = "הנתונים נשמרו באתר";
   $("#add").disabled = false;
   render();
 }
@@ -159,10 +149,10 @@ async function save(next, message, version=state.version) {
     state.version = saved.version;
     items = next.map(normalizeActivity);
     render();
-    notify(message);
+    notify(saved.queued ? "נשמר באתר · יישלח ל־Google Tasks בעדכון היומי" : message);
     return true;
   } catch {
-    notify("השמירה בדפדפן נכשלה. נסה שוב.");
+    notify("השמירה נכשלה. נסה שוב.");
     render();
     return false;
   } finally {
@@ -172,7 +162,7 @@ async function save(next, message, version=state.version) {
 function refresh() {
   if (writing || dialog.open || document.hidden) return;
   loadState().catch(() => {
-    $("#syncStatus").textContent = "לא ניתן לטעון את הנתונים מהדפדפן כרגע.";
+    $("#syncStatus").textContent = "לא ניתן לרענן את הנתונים כרגע.";
   });
 }
 function sourceLink(source,label="מקור") {
@@ -211,7 +201,7 @@ function entry(item, index, rows, manual=false) {
     '><input type="checkbox" data-done="' + id +
     '" aria-label="סימון השלמה: ' + esc(item.title) + '"' + (done ? " checked" : "") +
     (state.version === null ? " disabled" : "") + '><div><h3>' + esc(item.title) +
-    '</h3><div class="meta"><span>' + courseNames[item.course] + ' · ' + activityTypes[activitySubtype(item)] +
+    '</h3><div class="meta"><span>' + esc(courseNames[item.course] || item.course) + ' · ' + activityTypes[activitySubtype(item)] +
     '</span><span class="pill">' + statuses[status] + '</span>' +
     (urgency.level ? '<span class="pill urgency-' + urgency.level + '">' + levels[urgency.level] +
       ' · ' + (urgency.manual ? "ידנית" : "אוטומטית") + '</span>' : "") +
@@ -265,14 +255,14 @@ function matchesUrgency(item,value) {
   return !urgency.overdue && urgency.level === value;
 }
 function manualOrder(view=tab) {
-  const ids = items.filter(item=>activityTab(item) === view).map(item=>item.id);
+  const ids = items.filter(item=>listTab(item) === view).map(item=>item.id);
   const saved = (preferences[view]?.order || []).filter(id=>ids.includes(id));
   return [...new Set([...saved,...ids])];
 }
 function renderList(filtered) {
   const {status,from,to,sort=defaultSort[tab]} = currentPreferences();
   const subset = filtered.filter(item=>{
-    if (activityTab(item) !== tab) return false;
+    if (listTab(item) !== tab) return false;
     const current = activityStatus(item);
     const date = listDate(item);
     return (!status || (status === "active" ? current !== "done" : status === current)) &&
@@ -281,12 +271,12 @@ function renderList(filtered) {
   const order = manualOrder();
   const comparisons = {
     oldest:(a,b)=>dateOrder(a,b,1), newest:(a,b)=>dateOrder(a,b,-1),
-    course:(a,b)=>courseNames[a.course].localeCompare(courseNames[b.course],"he"),
+    course:(a,b)=>(courseNames[a.course] || a.course).localeCompare(courseNames[b.course] || b.course,"he"),
     type:(a,b)=>activityTypes[activitySubtype(a)].localeCompare(activityTypes[activitySubtype(b)],"he"),
     urgency:comparePriority, due:compareDeadline, manual:(a,b)=>order.indexOf(a.id)-order.indexOf(b.id)
   };
   subset.sort(comparisons[sort] || comparisons[defaultSort[tab]]);
-  const labels = {tasks:"תאריכים מוצגים לפי המועד המאומת החל עליך.",catchup:"הרצאות, תרגולים ומעבדות.",
+  const labels = {exams:"מועדי א׳ וב׳ לפי תאריך הבחינה.",tasks:"תאריכים מוצגים לפי המועד המאומת החל עליך.",catchup:"הרצאות, תרגולים ומעבדות.",
     reviews:"חומר שכבר למדת ואפשר לתכנן לו חזרה."};
   $("#content").innerHTML = panel(listTabs[tab],labels[tab],
     subset.map((item,index)=>entry(item,index,subset,sort==="manual")).join("") || empty("אין פעילויות להצגה לפי הסינון."));
@@ -301,11 +291,11 @@ function render() {
   const weekLessons = state.weeks[dates[0]] || [];
   const timetable = weekLessons.filter(([, , , c, t]) => (!course || c === course) && (!type || t === type));
   const open = items.filter(item=>activityStatus(item) !== "done");
-  const counts = Object.fromEntries(Object.keys(listTabs).map(view=>[view,open.filter(item=>activityTab(item)===view).length]));
+  const counts = Object.fromEntries(Object.keys(listTabs).map(view=>[view,open.filter(item=>listTab(item)===view).length]));
   for (const view of Object.keys(listTabs)) {
     $('[data-tab="' + view + '"]').innerHTML = listTabs[view] + ' <span class="count" aria-label="פתוחים">' + counts[view] + '</span>';
   }
-  const assignments = open.filter(item=>activityTab(item)==="tasks");
+  const assignments = open.filter(item=>listTab(item)==="tasks");
   const metrics = [
     [weekLessons.length,"מפגשים במערכת","schedule"],[counts.catchup,"השלמות פתוחות","catchup","active"],
     [counts.reviews,"חזרות פתוחות","reviews","active"],[counts.tasks,"מטלות פתוחות","tasks","active"],
@@ -333,27 +323,24 @@ function render() {
         selected.map(item=>entry(item)).join("") || empty("אין כרגע דדליינים מאומתים או פעילויות מתוכננות לשבוע הזה.")) +
       '<div style="margin-top:14px">' + panel("ממתינות לתכנון","אפשר לקבוע יום עבודה גם לפני אימות הדדליין.",
         unplanned.map(item=>entry(item)).join("") || empty("אין פעילויות פתוחות שממתינות לתכנון לפי הסינון.")) + '</div></div>' +
-      panel("עומס לפי יום","שיעורים ופעילויות פתוחות עם משך משוער. שעות של מפגשים חופפים נספרות בנפרד.",'<div class="bars">'+bars+'</div><div class="legend"><span><i></i>שיעורים</span><span><i class="plan"></i>עבודה מתוכננת</span></div><p class="notice">שישי ושבת פנויים מעבודה כברירת מחדל. המפגשים בלוח הם להדגמה.</p>') + '</div>';
+      panel("עומס לפי יום","שיעורים ופעילויות פתוחות עם משך משוער. שעות של מפגשים חופפים נספרות בנפרד.",'<div class="bars">'+bars+'</div><div class="legend"><span><i></i>שיעורים</span><span><i class="plan"></i>עבודה מתוכננת</span></div><p class="notice">ניתן לתכנן את הלימודים לפי זמינותך.</p>') + '</div>';
   } else if (tab === "schedule") {
     const grid = days.map((label,i) => {
       const dayLessons = timetable.filter(([day])=>day===i).sort((a,b)=>a[1].localeCompare(b[1]));
       const cards = dayLessons.map((row) => {
         const [,start,end,c,t,location] = row;
         const conflict = weekLessons.some(other => other !== row && other[0] === i && other[1] < end && start < other[2]);
-        return '<div class="lesson" style="--course:'+courses[c][1]+'"><bdi class="time">'+start+'–'+end+
-          '</bdi><b>'+courseNames[c]+'</b><span>'+types[t]+(location?' · '+esc(location):'')+'</span>'+
+        return '<div class="lesson" style="--course:'+(courses[c]?.[1] || "#526e84")+'"><bdi class="time">'+start+'–'+end+
+          '</bdi><b>'+esc(courseNames[c] || c)+'</b><span>'+types[t]+(location?' · '+esc(location):'')+'</span>'+
           (conflict?'<div><span class="pill warn">חופף למפגש אחר</span></div>':'')+'</div>';
       }).join("");
       return '<div class="day '+(i>=5?"weekend":"")+'"><h3>'+label+' <bdi class="muted">'+short(dates[i])+'</bdi></h3>' +
         (cards || '<p class="muted">אין מפגשים בתצוגה</p>')+'</div>';
     }).join("");
-    $("#content").innerHTML = weekNav + panel("מערכת שעות לדוגמה","מפגשים לפי השבוע שנבחר. דחיפות חלה על מטלות והשלמות.",
-      hasWeek ? '<div class="weekgrid">'+grid+'</div>' : empty("אין עדיין נתוני יומן לשבוע הזה."));
+    $("#content").innerHTML = weekNav + panel("מערכת שעות","מפגשים לפי השבוע שנבחר. דחיפות חלה על מטלות והשלמות.",
+      hasWeek ? '<div class="weekgrid">'+grid+'</div>' : empty("אין עדיין מפגשים לשבוע הזה. ניתן להוסיף באמצעות העוזר המחובר."));
   } else if (tab === "updates") {
-    const maintenancePosts = new Set([
-      "calendar-2026-11-07", "cloud-2026-11-07", "google-tasks-2026-11-07", "catchup-2026-11-01"
-    ]);
-    const entries = state.updates.filter(update => !maintenancePosts.has(update.id)).map(update => '<article class="feed"><bdi class="muted">'+esc(short(update.date))+
+    const entries = state.updates.map(update => '<article class="feed"><bdi class="muted">'+esc(short(update.date))+
       '</bdi><div><h3>'+esc(update.title)+'</h3><p>'+esc(update.body)+'</p>'+
       (/^https:\/\//i.test(update.url || "")?'<a class="muted" href="'+esc(update.url)+'" target="_blank" rel="noopener noreferrer">מקור</a>':'')+'</div></article>');
     $("#content").innerHTML = panel("עדכונים שוטפים","הודעות קורס ואירועים חשובים לקראת השבוע הקרוב.",
@@ -365,9 +352,9 @@ function render() {
 
 function editorTypes(subtype) {
   const view = fields.category.value;
-  fields.subtype.innerHTML = options(relevantTypes(view));
-  fields.subtype.value = view === "tasks" ? "task" : "lecture";
-  if (Object.hasOwn(relevantTypes(view),subtype)) fields.subtype.value = subtype;
+  fields.subtype.innerHTML = options(view === "tasks" ? {...relevantTypes(view),...relevantTypes("exams")} : relevantTypes(view));
+  fields.subtype.value = view === "tasks" ? (tab === "exams" ? "exam" : "task") : "lecture";
+  if (Object.hasOwn(view === "tasks" ? {...relevantTypes(view),...relevantTypes("exams")} : relevantTypes(view),subtype)) fields.subtype.value = subtype;
   const isTask = view === "tasks";
   fields.urgency.innerHTML = options({critical:levels.critical,high:levels.high,normal:levels.normal,low:levels.low},
     isTask ? "אוטומטית לפי מועד ההגשה" : "");
@@ -385,7 +372,7 @@ function showEditor(item) {
   form.reset();
   $("#formTitle").textContent = item ? "עריכת פעילות" : tab === "reviews" ? "הוספת חזרה" : "הוספת פעילות";
   $("#remove").hidden = !item;
-  fields.category.value = item ? activityTab(item) : Object.hasOwn(listTabs,tab) ? tab : "tasks";
+  fields.category.value = item ? activityTab(item) : tab === "exams" ? "tasks" : Object.hasOwn(listTabs,tab) ? tab : "tasks";
   fields.category.disabled = !!item?.reviewStatus;
   editorTypes(item ? activitySubtype(item) : controls.type.value);
   if (controls.course.value) fields.course.value = controls.course.value;
@@ -532,7 +519,7 @@ form.onsubmit = async (event) => {
     due:fields.due.value,dueTime:fields.dueTime.value,verified:fields.verified.checked,submitted:fields.submitted.checked,
     personalDue:fields.personalDue.value,personalTime:fields.personalTime.value,personalSource,personalVerified:fields.personalVerified.checked});
   else Object.assign(item,{urgency:fields.urgency.value,activityDate:fields.activityDate.value,planTime:fields.planTime.value,
-    verified:original?.verified || false});
+    verified:!!original?.verified && !!source && original.source === source});
   if (item.urgency === "critical") {
     item.urgency = "high";
     item.manualUrgency = "critical";

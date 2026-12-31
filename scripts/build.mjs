@@ -1,0 +1,11 @@
+import {mkdir, readFile, writeFile} from "node:fs/promises";
+const root = new URL("../", import.meta.url);
+const config = JSON.parse(await readFile(new URL("semester.config.json",root),"utf8"));
+if (!config.courses || !Object.keys(config.courses).length || !Object.entries(config.courses).every(([id,v])=>/^[a-z][a-z0-9_-]{0,59}$/.test(id) && Array.isArray(v) && v.length===2 && typeof v[0]==="string" && v[0].trim() && /^#[0-9a-f]{6}$/i.test(v[1]))) throw Error("Invalid courses in semester.config.json");
+for (const key of ["title","institution","term"]) if (typeof config[key]!=="string") throw Error("Missing "+key);
+const assets = {"config.js":"const semesterConfig = "+JSON.stringify(config)+";"};
+for (const name of ["index.html", "style.css", "activities.js", "app.js"]) assets[name]=await readFile(new URL("public/"+name,root),"utf8");
+const weeks=JSON.parse(await readFile(new URL("worker/weeks.json",root),"utf8"));
+const handler=await readFile(new URL("worker/index.js",root),"utf8");
+await mkdir(new URL("dist/server/",root),{recursive:true});
+await writeFile(new URL("dist/server/index.js",root),"const assets = "+JSON.stringify(assets)+";\n"+assets["config.js"]+"\nconst initialWeeks = "+JSON.stringify(weeks)+";\n"+assets["activities.js"]+"\n"+handler);

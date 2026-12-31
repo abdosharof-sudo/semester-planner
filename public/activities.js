@@ -11,7 +11,6 @@ const israelClock = new Intl.DateTimeFormat("en-GB", {
 });
 const dayMilliseconds = 86400000;
 const deadlineTimestamps = new Map();
-const reserveIds = new Set(["programming-1","programming-2","programming-3","programming-4","programming-5"]);
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 function activitySubtype(item) {
@@ -24,7 +23,6 @@ function activitySubtype(item) {
     if (/תרגול/.test(title) && !/^תרגול רשות/.test(title)) return "tutorial";
     return "practice";
   }
-  if (/בחינה|מבחן|\bexam\b/i.test(title)) return "exam";
   if (/בוחן|\bquiz\b/i.test(title)) return "quiz";
   if (/עבוד[הת]|\bHW\d*\b/i.test(title)) return "work";
   return "task";
@@ -38,10 +36,6 @@ function normalizeActivity(item) {
       /^(?:חזרה(?:\s+(?:מהירה|ממוקדת))?\s*[—–:-]|תרגול רשות:)/.test(item.title) ||
       (submitted && item.status !== "done"))) {
     next = {...next,category:"review"};
-  }
-  if (reserveIds.has(item.id) && item.personalDue === undefined && item.verified && item.due) {
-    next = {...next,personalDue:item.due,personalTime:item.dueTime || "",
-      personalSource:item.source,personalVerified:true};
   }
   return next;
 }
@@ -61,10 +55,7 @@ function activityDate(item) {
   if (item.activityDate !== undefined) return item.activityDate;
   const idDate = item.id.match(/\b(\d{4}-\d{2}-\d{2})\b/)?.[1];
   if (idDate) return idDate;
-  const dates = [...item.title.matchAll(/(?:\b|\()([0-3]?\d)\.(10|11|12)(?![\d.])/g)];
-  if (dates.length !== 1) return "";
-  const [,day,month] = dates[0];
-  return Number(day) >= 1 && Number(day) <= 31 ? "2026-" + month + "-" + day.padStart(2,"0") : "";
+  return ""; // Use an explicit ISO date rather than guessing the semester year.
 }
 
 function localTimeAsUtc(timestamp) {

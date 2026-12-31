@@ -1,0 +1,15 @@
+import {readFileSync} from "node:fs";
+const configuredCourseIds=Object.keys(JSON.parse(readFileSync(new URL("../semester.config.json",import.meta.url),"utf8")).courses);
+import assert from "node:assert/strict";
+import worker from "../dist/server/index.js";
+const DB={prepare(){return {first:async()=>undefined}}};
+const state=await (await worker.fetch(new Request("https://example.test/api/state"),{DB})).json();
+assert.deepEqual(state.items,[]);
+assert.deepEqual(state.weeks,{});
+assert.deepEqual(state.updates,[]);
+assert.equal(Object.keys(state.courses).length,configuredCourseIds.length);
+const config=(await (await worker.fetch(new Request("https://example.test/config.js"),{DB})).text());
+assert.match(config,/semesterConfig/);
+const mcp=await (await worker.fetch(new Request("https://example.test/mcp",{method:"POST",body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})}),{DB})).json();
+assert.deepEqual(mcp.result.tools.map(t=>t.name),["read_semester","delete_semester_activity","sync_semester"]);
+console.log("Empty state, courses, configuration asset and MCP discovery passed.");

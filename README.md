@@ -1,24 +1,47 @@
-# Semester Planner
+# הסמסטר שלי | Semester Planner
 
-A Hebrew semester dashboard for keeping class meetings, assignments, catch-up sessions, and reviews in one place. This portfolio edition is adapted from the original planner and ships with sample data.
+תבנית פתוחה בעברית לניהול עצמאי של סמסטר: מערכת שעות שבועית, מטלות, מבחנים, השלמות, חזרות, תכנון עבודה, דחיפות, מועדים אישיים, סינון ועדכונים שוטפים. מבוססת על גרסת הקוד העדכנית של הפרויקט המקורי, ללא שום נתון אישי, חשבון, חיבור או מפתח גישה של בעל הפרויקט.
 
-## Run the demo
+## התחלה מהירה במחשב
 
-From the repository root, run:
+1. לחצו **Fork** ב-GitHub כדי ליצור עותק במאגר שלכם, או הורידו ZIP.
+2. התקינו Node.js 22.13 ומעלה. אין צורך בחבילות חיצוניות.
+3. ערכו את `semester.config.json`: שם האתר, מוסד, סמסטר וקורסים. לכל קורס מזהה קבוע, שם וצבע HEX. שמרו על המזהים לאחר שהתחלתם להזין נתונים.
+4. פתחו מסוף בתיקיית הפרויקט והפעילו:
 
 ```sh
-python -m http.server 8000
+npm start
 ```
 
-Open [localhost:8000](http://localhost:8000). No package installation or credentials are required.
+פתחו http://127.0.0.1:8000 . המערכת מתחילה ריקה. הנתונים נשמרים ב-SQLite מקומי בתיקייה `data/` (שאינה מנוהלת ב-Git). שרת ההרצה המקומי מאזין רק ל-loopback; אין לחשוף אותו לאינטרנט. בדקו את המערכת עם `npm test`.
 
-Try adding an assignment, scheduling time for it, or turning a catch-up session into a review. Reload the page to see your changes persist in the same browser.
+## אתר ענן אישי עם ChatGPT / GPT (מומלץ)
 
-## Implementation
+הדרך המומלצת היא לפתוח אתר פרטי חדש משלכם ב-ChatGPT Sites, לא לשתף אתר אחד בין תלמידים. נדרשת גישה ל-Sites ולחיבור GitHub בחשבון שלכם. זמינות פרסום, תוספים וחיבור MCP תלויה בחשבון ובסביבת העבודה.
 
-- `index.html` defines the interface and activity editor.
-- `app.js` renders the timetable and activity views, handles edits and filters, and persists changes in browser storage.
-- `activities.js` handles activity categories, deadlines, and urgency.
-- `style.css` provides the responsive, right-to-left layout.
+1. העתיקו או עשו Fork למאגר ופִתחו את המאגר אצלכם ב-ChatGPT/Codex.
+2. מסרו לעוזר שלכם את ההנחיה הבאה, יחד עם פרטי הקורסים שלכם:
 
-The original planner uses server storage and integrations. This demo uses synthetic schedule entries and browser-local storage.
+> השתמש במאגר הזה כתבנית. עדכן את semester.config.json לפי הקורסים שלי. צור Site חדש בבעלותי ובגישה פרטית לבעל החשבון בלבד. השתמש ב-Cloudflare Worker שבמאגר, בנה עם npm run build, חבר D1 בשם DB והריץ את המיגרציה drizzle/0000_semester.sql. לפי נוהל Sites של החשבון שלי, צור .openai/hosting.json עם מזהה הפרויקט החדש, d1: DB ו-capabilities: [mcp]. אל תשתמש בזהות, באחסון או בחיבורים של אתר אחר. הרץ npm test, פרסם רק בגישה פרטית ובדוק את הגישה ואת כלי MCP. עזור לי לחבר את כלי האתר לשיחה שלי ולבנות תהליך יומי לעדכון ממקורות מורשים. אין למשוך או לפרסם נתונים אישיים ב-GitHub.
+
+3. ודאו שהעוזר הגדיר מסד נתונים נפרד ומוודא הרשאה לפני כל גישה. האתר כולל שרת MCP בנתיב `/mcp`; ב-Sites האימות מבוצע על ידי גבול הגישה של האתר. השתמשו בחיבור MCP שנוצר עבור האתר החדש, דרך ממשק התוספים של החשבון שלכם, כאשר האפשרות זמינה.
+4. נסו בשיחה: "קרא את הסמסטר שלי והצג את המטלות הפתוחות". לאחר מכן אפשר לבקש להוסיף מטלה או השלמה, לאמת מועד, לתכנן שבוע ולעדכן את מערכת השעות. ראו [הנחיות לעוזר](docs/llm.md).
+
+**חשוב:** אין להעלות את ה-Worker לאתר ציבורי או לפלטפורמה אחרת בלי להוסיף אימות והרשאה בצד השרת. אין לפרסם את `/api/state`, `/api/sync` או `/mcp` באופן אנונימי. GitHub Pages לבדו אינו מריץ את השרת. שרת ה-MCP המקומי נגיש רק ממחשב זה; מודל ענן זקוק לאתר פרטי עם חיבור מורשה, ולא לכתובת localhost.
+
+## מה כלול
+
+- `semester.config.json` — הקורסים והכותרות הניתנים להתאמה.
+- `public/` — הממשק המקורי, מותאם לשימוש רב-פעמי.
+- `worker/` — API, MCP, ולידציה, עדכון עם גרסאות והגנה על סטטוס אישי.
+- `drizzle/` — סכמת D1; גם ההרצה המקומית משתמשת באותה סכמה.
+- `scripts/` — בנייה, שרת מקומי ובדיקות.
+- `docs/llm.md` — נוהל חיבור ופקודות לדוגמה.
+
+החיבור ל-Google Calendar, Gmail, Moodle או Google Tasks אינו אוטומטי בהתקנה. העוזר שלכם צריך הרשאות נפרדות ומקורות מאומתים. אין לשמור סיסמאות, מזהי אתר פרטיים, מפתחות, נתוני יומן או מטלות אישיות בקוד או ב-Git.
+
+## עדכונים
+
+גרסת התבנית 2.0.0 מבוססת על גרסת האתר 11 (דצמבר 2026). שינויי קוד לתבנית ייבחנו בנפרד משינויי נתונים בחשבונות פרטיים. מי שיוצר Fork יכול לעדכן ממנו את הקוד, תוך שמירה על התצורה והנתונים המקומיים שלו.
+
+רישיון MIT. כל משתמש אחראי לפרטי חשבונו ולגישה לאתר שלו.

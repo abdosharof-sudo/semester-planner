@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="גרסת הדגמה של לוח ניהול סמסטר">
-<title>הסמסטר שלי | גרסת הדגמה</title>
+<meta name="description" content="לוח סמסטר אישי">
+<title>הסמסטר שלי</title>
 <link rel="stylesheet" href="style.css">
+<script src="config.js" defer></script>
 <script src="activities.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<header class="top"><div class="wrap brand"><span class="logo" aria-hidden="true">▦</span><div><strong>הסמסטר שלי</strong><small>גרסת הדגמה · נתונים לדוגמה</small></div><span class="term">סמסטר 3 · תשפ״ז</span></div></header>
+<header class="top"><div class="wrap brand"><span class="logo" aria-hidden="true">▦</span><div><strong>הסמסטר שלי</strong><small>המוסד האקדמי שלי</small></div><span class="term">הסמסטר הנוכחי</span></div></header>
 <main class="wrap">
 <section class="hero"><div><div class="eyebrow">מרחב הלימודים האישי</div><h1>לוח הסמסטר</h1><p>מערכת השעות, המטלות, ההשלמות והחזרות שלך במקום אחד.</p></div><button id="add" class="primary" disabled>＋ הוספת פעילות</button></section>
 <div class="stats" id="stats"></div>
 <nav aria-label="תצוגות" class="tabs">
-<button data-tab="overview" aria-current="page">סקירת השבוע</button><button data-tab="schedule">לוח שבועי</button><button data-tab="tasks">מטלות</button><button data-tab="catchup">השלמות</button><button data-tab="reviews">חזרות</button><button data-tab="updates">עדכונים שוטפים</button>
+<button data-tab="overview" aria-current="page">סקירת השבוע</button><button data-tab="schedule">לוח שבועי</button><button data-tab="tasks">מטלות</button><button data-tab="exams">מבחנים</button><button data-tab="catchup">השלמות</button><button data-tab="reviews">חזרות</button><button data-tab="updates">עדכונים שוטפים</button>
 </nav>
 <section class="filters" aria-label="סינון פעילויות">
 <label>קורס<select id="courseFilter"></select></label><label>סוג פעילות<select id="typeFilter"></select></label><label>דחיפות<select id="urgencyFilter"></select></label><label class="listFilter">סטטוס<select id="statusFilter"></select></label>
@@ -25,7 +26,7 @@
 <button class="quiet" id="reset">איפוס סינון</button>
 </section>
 <div id="content"></div>
-<footer><span id="syncStatus" role="status">טוען נתוני הדגמה…</span> · תאריכי השבוע לפי שעון ישראל</footer>
+<footer><span id="syncStatus" role="status">מתחבר לנתוני הסמסטר…</span> · תאריכי השבוע לפי שעון ישראל</footer>
 </main>
 <dialog id="editor"><form id="form">
 <div class="sectionHead"><h2 id="formTitle">הוספת פעילות</h2><button type="button" id="close" class="quiet" aria-label="סגירה">✕</button></div>
